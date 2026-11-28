@@ -2,6 +2,7 @@ namespace Laundry.Domain.Common;
 
 /// <summary>
 /// Marks an entity whose rows are hidden instead of physically removed.
+/// Apply this only to aggregate roots / main tables; detail tables cascade with their parent.
 /// </summary>
 public interface ISoftDeletable
 {
@@ -9,9 +10,9 @@ public interface ISoftDeletable
 }
 
 /// <summary>
-/// Base type for every persisted aggregate/entity. Audit values are maintained by the DbContext.
+/// Audit columns shared by every persisted entity. Audit values are maintained by the DbContext.
 /// </summary>
-public abstract class BaseEntity : ISoftDeletable
+public abstract class BaseEntity
 {
     public int Id { get; set; }
 
@@ -22,6 +23,12 @@ public abstract class BaseEntity : ISoftDeletable
     public int? CreatedBy { get; set; }
 
     public int? UpdatedBy { get; set; }
+}
 
+/// <summary>
+/// Base type for main tables that keep history after deletion.
+/// </summary>
+public abstract class SoftDeletableEntity : BaseEntity, ISoftDeletable
+{
     public bool IsDeleted { get; set; }
 }

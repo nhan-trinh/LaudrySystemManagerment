@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using Laundry.Api.Middleware;
 using Laundry.Infrastructure;
+using Laundry.Infrastructure.Identity;
 using Laundry.Infrastructure.Persistence;
 using Microsoft.OpenApi;
 using Serilog;
@@ -58,8 +58,7 @@ app.UseSerilogRequestLogging(options =>
     {
         diagnosticContext.Set("RequestId", httpContext.TraceIdentifier);
 
-        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? httpContext.User.FindFirstValue("sub");
+        var userId = httpContext.User.GetUserId();
 
         if (!string.IsNullOrWhiteSpace(userId))
         {

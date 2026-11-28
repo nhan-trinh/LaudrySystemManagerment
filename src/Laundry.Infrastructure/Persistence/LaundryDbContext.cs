@@ -39,8 +39,9 @@ public sealed class LaundryDbContext(
     {
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
+            // EF Core supports a query filter only on the root of an inheritance hierarchy.
             if (entityType.IsOwned()
-                || entityType.BaseType is not null
+                || entityType != entityType.GetRootType()
                 || !typeof(ISoftDeletable).IsAssignableFrom(entityType.ClrType))
             {
                 continue;
@@ -72,25 +73,30 @@ public sealed class LaundryDbContext(
                     break;
 
                 case EntityState.Modified:
-                    entry.Entity.UpdatedAt = now;
-                    entry.Entity.UpdatedBy = userId;
-                    ProtectImmutableAuditColumns(entry);
+                    StampUpdate(entry, now, userId);
                     break;
 
                 case EntityState.Deleted:
-                    entry.State = EntityState.Modified;
-                    entry.Entity.IsDeleted = true;
-                    entry.Entity.UpdatedAt = now;
-                    entry.Entity.UpdatedBy = userId;
-                    ProtectImmutableAuditColumns(entry);
+                    // Main tables keep history; detail tables are physically deleted and cascade.
+                    if (entry.Entity is ISoftDeletable softDeletable)
+                    {
+                        entry.State = EntityState.Modified;
+                        softDeletable.IsDeleted = true;
+                        StampUpdate(entry, now, userId);
+                    }
+
                     break;
             }
         }
     }
 
-    private static void ProtectImmutableAuditColumns(
-        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<BaseEntity> entry)
+    private static void StampUpdate(
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<BaseEntity> entry,
+        DateTime now,
+        int? userId)
     {
+        entry.Entity.UpdatedAt = now;
+        entry.Entity.UpdatedBy = userId;
         entry.Property(entity => entity.CreatedAt).IsModified = false;
         entry.Property(entity => entity.CreatedBy).IsModified = false;
     }

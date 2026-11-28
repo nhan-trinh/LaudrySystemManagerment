@@ -13,16 +13,7 @@ public sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICur
 
     public bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
 
-    public int? UserId
-    {
-        get
-        {
-            var value = Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
-                        ?? Principal?.FindFirstValue("sub");
-
-            return int.TryParse(value, out var userId) ? userId : null;
-        }
-    }
+    public int? UserId => int.TryParse(Principal?.GetUserId(), out var userId) ? userId : null;
 
     public string? UserName => Principal?.FindFirstValue(ClaimTypes.Name)
                                ?? Principal?.FindFirstValue("name");

@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
@@ -17,14 +16,16 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "Laundry_Test#2026"
+          # Ephemeral CI-only credential for this service container; not an application secret.
+          MSSQL_SA_PASSWORD: "CiOnly_Laundry#2026"
         ports:
           - 1433:1433
 
     env:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
-      LAUNDRY_TEST_CONNECTION_STRING: "Server=localhost,1433;Database=master;User Id=sa;Password=Laundry_Test#2026;TrustServerCertificate=True;Encrypt=False"
+      # Test-only connection string for the ephemeral CI database above.
+      LAUNDRY_TEST_CONNECTION_STRING: "Server=localhost,1433;Database=master;User Id=sa;Password=CiOnly_Laundry#2026;TrustServerCertificate=True;Encrypt=False"
 
     steps:
       - name: Checkout

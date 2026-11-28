@@ -70,7 +70,8 @@ Có thể trỏ tới SQL Server khác bằng biến môi trường `LAUNDRY_TES
 (tên database sẽ được đổi thành `Laundry_Test`).
 
 CI trên GitHub Actions chạy SQL Server 2022 trong service container và truyền connection string qua
-`LAUNDRY_TEST_CONNECTION_STRING`.
+`LAUNDRY_TEST_CONNECTION_STRING`. Mật khẩu SA trong workflow chỉ dùng cho container SQL Server tạm thời
+của CI, không phải bí mật của ứng dụng; connection string của app vẫn không được commit.
 
 ## EF Core migration
 
@@ -87,7 +88,7 @@ dotnet ef database update `
   --startup-project src/Laundry.Api
 ```
 
-Script idempotent để apply qua SSMS:
+Script idempotent để apply qua SSMS (sẽ được commit ở Phase 1):
 
 ```powershell
 dotnet ef migrations script --idempotent `

@@ -48,25 +48,23 @@ public sealed class ExceptionHandlingMiddleware(
 
     private static ProblemDetails CreateProblemDetails(HttpContext context, Exception exception)
     {
-        var (status, code, title, detail) = exception switch
+        var (status, code, detail) = exception switch
         {
             AppException appException => (
                 appException.StatusCode,
                 appException.Code,
-                appException.Message,
                 appException.Message),
 
             _ => (
                 StatusCodes.Status500InternalServerError,
                 "INTERNAL_SERVER_ERROR",
-                "Đã xảy ra lỗi không mong muốn.",
                 "Vui lòng thử lại sau hoặc liên hệ quản trị viên.")
         };
 
         var problem = new ProblemDetails
         {
             Status = status,
-            Title = title,
+            Title = GetTitle(status),
             Detail = detail,
             Instance = context.Request.Path
         };
@@ -76,4 +74,16 @@ public sealed class ExceptionHandlingMiddleware(
 
         return problem;
     }
+
+    private static string GetTitle(int status) => status switch
+    {
+        StatusCodes.Status400BadRequest => "Yêu cầu không hợp lệ.",
+        StatusCodes.Status401Unauthorized => "Chưa xác thực.",
+        StatusCodes.Status403Forbidden => "Không có quyền truy cập.",
+        StatusCodes.Status404NotFound => "Không tìm thấy tài nguyên.",
+        StatusCodes.Status409Conflict => "Xung đột dữ liệu.",
+        StatusCodes.Status422UnprocessableEntity => "Dữ liệu không hợp lệ.",
+        >= StatusCodes.Status500InternalServerError => "Đã xảy ra lỗi không mong muốn.",
+        _ => "Yêu cầu thất bại."
+    };
 }
